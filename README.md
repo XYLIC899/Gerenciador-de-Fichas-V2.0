@@ -1,0 +1,1 @@
+# Gerenciador-de-Fichas-V2.0
