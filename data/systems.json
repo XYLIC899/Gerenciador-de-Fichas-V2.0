@@ -1,0 +1,47 @@
+{
+  "dnd5e": {
+    "id": "dnd5e",
+    "name": "Dungeons & Dragons 5e",
+    "icon": "fa-dungeon",
+    "color": "text-red-600 dark:text-red-500",
+    "bgGradient": "from-red-900 via-gray-900 to-black",
+    "bgGradientLight": "from-red-100 via-gray-100 to-white",
+    "headerColor": "bg-red-100/80 dark:bg-red-900/20",
+    "description": "A maior aventura de fantasia do mundo. Espadas, dragões e magia.",
+    "buttonClass": "bg-red-600 hover:bg-red-700 text-white"
+  },
+  "t20": {
+    "id": "t20",
+    "name": "Tormenta 20",
+    "icon": "fa-shield-halved",
+    "color": "text-orange-600 dark:text-yellow-500",
+    "bgGradient": "from-red-800 via-orange-900 to-black",
+    "bgGradientLight": "from-orange-100 via-yellow-50 to-white",
+    "headerColor": "bg-orange-100/80 dark:bg-orange-900/20",
+    "description": "O maior RPG do Brasil. Enfrente a tempestade rubra.",
+    "buttonClass": "bg-orange-600 hover:bg-orange-700 text-white"
+  },
+  "ordem": {
+    "id": "ordem",
+    "name": "Ordem Paranormal",
+    "icon": "fa-eye",
+    "color": "text-purple-600 dark:text-purple-400",
+    "bgGradient": "from-gray-900 via-slate-900 to-green-900",
+    "bgGradientLight": "from-purple-100 via-slate-100 to-white",
+    "headerColor": "bg-slate-200/80 dark:bg-slate-900/50",
+    "description": "O paranormal não vem para a nossa realidade de maneira fácil.",
+    "buttonClass": "bg-purple-700 hover:bg-purple-800 text-white",
+    "themeClass": "theme-ordem"
+  },
+  "coc": {
+    "id": "coc",
+    "name": "Call of Cthulhu",
+    "icon": "fa-book-skull",
+    "color": "text-teal-600 dark:text-teal-500",
+    "bgGradient": "from-teal-900 via-slate-900 to-black",
+    "bgGradientLight": "from-teal-100 via-emerald-50 to-white",
+    "headerColor": "bg-teal-100/80 dark:bg-teal-900/20",
+    "description": "Investigação, horror cósmico e sanidade frágil.",
+    "buttonClass": "bg-teal-700 hover:bg-teal-800 text-white"
+  }
+}
