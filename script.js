@@ -17,7 +17,9 @@ const storageService = {
         try {
             localStorage.setItem('rpg_sheets_v2', JSON.stringify(data));
         } catch (e) {
-            alert("Atenção: Espaço cheio! Tente usar PDFs ou Imagens menores.");
+            // Tratamento específico para erro de cota (QuotaExceededError)
+            console.error("Erro de Storage:", e);
+            alert("ERRO CRÍTICO: Espaço do navegador cheio!\n\nO LocalStorage tem limite de ~5MB. Sua ficha não foi salva corretamente.\n\nDica: Use ferramentas online para 'Comprimir PDF' antes de enviar.");
         }
     },
     load: () => {
@@ -214,7 +216,6 @@ const app = {
                         : ''}
                     
                     ${chars.map(char => {
-                        // CORREÇÃO: Verifica chaves curtas para estilo do avatar também
                         const avatarStyle = (char.system === 'ordem' || char.system === 'coc') ? 'notionists' : 'adventurer';
                         const avatarSrc = char.avatar || apiService.getAvatarUrl(char.name, avatarStyle);
                         
@@ -356,18 +357,13 @@ const app = {
 
         this.applyTheme(char.system);
         const root = document.getElementById('app-root');
-        
-        // CORREÇÃO: Verifica chaves curtas para estilo do avatar também
-        const avatarStyle = (char.system === 'ordem' || char.system === 'coc') ? 'notionists' : 'adventurer';
-        const avatarSrc = char.avatar || apiService.getAvatarUrl(char.name, avatarStyle);
+        const avatarSrc = char.avatar || apiService.getAvatarUrl(char.name, (char.system === 'ordem' || char.system === 'coc') ? 'notionists' : 'adventurer');
 
         const inputClass = "w-full bg-white dark:bg-black/40 border border-gray-300 dark:border-gray-600 rounded p-2 text-gray-900 dark:text-white";
         const textAreaClass = "w-full bg-white dark:bg-black/40 border border-gray-300 dark:border-gray-600 rounded p-3 text-gray-900 dark:text-white font-mono text-sm leading-relaxed outline-none resize-none";
 
-        // GERAÇÃO DE CAMPOS CONDICIONAIS
         let editorFieldsHTML = '';
 
-        // CORREÇÃO: Comparação usando os IDs do JSON (t20, ordem, coc) e não os nomes
         if (char.system === 't20') {
             editorFieldsHTML = `
                 <h3 class="text-sm text-gray-500 dark:text-gray-400 mb-4 font-bold uppercase tracking-wider flex items-center gap-2">
@@ -477,7 +473,7 @@ const app = {
                 </div>
             `;
         } else {
-            // Padrão (D&D) - cai aqui se for dnd5e ou se não achar
+            // Padrão (D&D)
             editorFieldsHTML = `
                  <h3 class="text-sm text-gray-500 dark:text-gray-400 mb-4 font-bold uppercase tracking-wider flex items-center gap-2">
                     <i class="fa-solid fa-pen-to-square"></i> Dados Rápidos
@@ -537,9 +533,12 @@ const app = {
                         <div class="flex justify-between items-center mb-2 px-1">
                             <h3 class="text-sm text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider"><i class="fa-solid fa-file-pdf"></i> Visualizador</h3>
                             <div class="flex gap-2">
-                                ${char.pdfData ? `<a href="${char.pdfData}" download="${char.name}-ficha.pdf" class="text-xs bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-white px-2 py-1 rounded transition"><i class="fa-solid fa-download"></i> Baixar</a>` : ''}
-                                <label class="text-xs bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded transition cursor-pointer">
-                                    <i class="fa-solid fa-upload"></i> Atualizar PDF
+                                ${char.pdfData ? `
+                                    <button onclick="app.openPdfInNewTab('${char.id}')" class="text-xs bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded transition"><i class="fa-solid fa-external-link-alt"></i> Expandir</button>
+                                    <a href="${char.pdfData}" download="${char.name}-ficha.pdf" class="text-xs bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-white px-2 py-1 rounded transition"><i class="fa-solid fa-download"></i> Baixar</a>
+                                ` : ''}
+                                <label class="text-xs bg-gray-600 hover:bg-gray-700 text-white px-2 py-1 rounded transition cursor-pointer">
+                                    <i class="fa-solid fa-upload"></i> Substituir
                                     <input type="file" class="hidden" accept="application/pdf" onchange="app.handleUpdatePdf(this, '${char.id}')">
                                 </label>
                             </div>
@@ -551,7 +550,12 @@ const app = {
                         </div>
 
                         ${char.pdfData 
-                            ? `<iframe src="${char.pdfData}" class="w-full h-full rounded bg-white shadow-inner" title="PDF Viewer"></iframe>`
+                            ? `<object data="${char.pdfData}" type="application/pdf" class="w-full h-full rounded bg-white shadow-inner">
+                                <div class="flex flex-col items-center justify-center h-full text-center p-4">
+                                    <p class="text-gray-500 mb-2">Seu navegador não conseguiu exibir este PDF.</p>
+                                    <button onclick="app.openPdfInNewTab('${char.id}')" class="text-blue-500 hover:underline">Abrir em Nova Aba</button>
+                                </div>
+                             </object>` 
                             : `<div class="w-full h-full flex flex-col items-center justify-center border-2 border-dashed border-gray-300 dark:border-gray-700 rounded text-gray-400 dark:text-gray-500"><i class="fa-regular fa-file-pdf text-6xl mb-4 opacity-50"></i><p>Sem PDF.</p></div>`
                         }
                     </div>
@@ -694,8 +698,10 @@ const app = {
     updateEditAvatarPreview() {
         const seed = document.getElementById('edit-avatar-seed').value || 'Hero';
         // Pega o sistema do personagem atual (assumindo que state.currentSystem está setado ou deduzindo)
-        // Simplificando: usa adventurer padrão ou tenta inferir
-        document.getElementById('edit-avatar-preview').src = apiService.getAvatarUrl(seed, 'adventurer');
+        const charId = document.querySelector('form[onsubmit*="handleUpdateInfo"]')?.getAttribute('onsubmit').split("'")[1];
+        const char = state.characters.find(c => c.id === charId);
+        const style = (char && (char.system === 'ordem' || char.system === 'coc')) ? 'notionists' : 'adventurer';
+        document.getElementById('edit-avatar-preview').src = apiService.getAvatarUrl(seed, style);
     },
 
     async handleEditAvatarUpload(input) {
@@ -751,8 +757,8 @@ const app = {
     async handleUpdatePdf(input, charId) {
         if (input.files && input.files[0]) {
             const file = input.files[0];
-            if(file.size > 4 * 1024 * 1024) { 
-                alert("Arquivo muito grande! Máximo 4MB.");
+            if (file.size > 10 * 1024 * 1024) { 
+                alert("Arquivo muito grande! Máximo 10MB.");
                 return;
             }
             if(confirm("Deseja substituir o PDF atual deste personagem?")) {
@@ -776,8 +782,8 @@ const app = {
         let pdfBase64 = null;
         if (pdfInput.files.length > 0) {
             const file = pdfInput.files[0];
-            if(file.size > 4 * 1024 * 1024) { 
-                alert("PDF muito grande! Máximo 4MB.");
+            if(file.size > 10 * 1024 * 1024) { 
+                alert("PDF muito grande! Máximo 10MB.");
                 return;
             }
             pdfBase64 = await this.readFileAsDataURL(file);
@@ -826,6 +832,29 @@ const app = {
             reader.onerror = reject;
             reader.readAsDataURL(file);
         });
+    },
+
+    // --- NOVA FUNÇÃO PARA ABRIR PDF COM BLOB URL ---
+    openPdfInNewTab(charId) {
+        const char = state.characters.find(c => c.id === charId);
+        if(!char || !char.pdfData) return;
+
+        // Converter Base64 para Blob para evitar bloqueios de segurança
+        fetch(char.pdfData)
+            .then(res => res.blob())
+            .then(blob => {
+                const url = URL.createObjectURL(blob);
+                const win = window.open(url, '_blank');
+                
+                // Fallback se o bloqueador de popup impedir
+                if(!win) {
+                    alert('Por favor, permita popups para este site para abrir o PDF.');
+                }
+            })
+            .catch(err => {
+                console.error("Erro ao converter PDF:", err);
+                alert("Não foi possível abrir o PDF. Tente baixar o arquivo.");
+            });
     },
 
     saveChanges(charId) {
